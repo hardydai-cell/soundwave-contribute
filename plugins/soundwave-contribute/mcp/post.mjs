@@ -129,6 +129,17 @@ export async function action(id,name,args) {
   }
   return result;
 }
+export function matchesReceipt(work,post) {
+  // SkillFlow's member view wraps the submission identity and lists its outputs alongside it.
+  const submitted = work.submission || work;
+  return String(work.projectId) === projectId
+    && String(submitted.id) === post.submissionId
+    && String(submitted.taskId) === post.taskId
+    && String(submitted.goalId) === goalId
+    && Array.isArray(work.outputs)
+    && (post.outputs || []).every(key => work.outputs.some(output => output.key === key));
+}
+
 export async function browserEvidence(id,details) {
   const post=await readPost(id);
   if(!post.submissionId || !post.author || details.author!==post.author || details.episodeId!==post.episodeId) throw new Error('请先核对云端作品号、节目编号和网站上的实际署名。');
@@ -145,11 +156,11 @@ export async function browserEvidence(id,details) {
   const task=await sf.call('collab_get_task',{projectId,taskId:post.taskId});
   if(task.status!=='completed') throw new Error('平台尚未确认任务完成。');
   const work=await sf.call('collab_get_project',{projectId,view:'result',id:post.submissionId});
-  if(work.metadata?.canonical_episode_id!==post.episodeId || (post.outputs||[]).some(key=>!work.outputs?.some(o=>o.key===key))) throw new Error('云端作品详情与投稿回执不一致。');
+  if(!matchesReceipt(work,post)) throw new Error('云端作品详情与投稿回执不一致。');
   const publicResponse=await fetch(apiBase+'/collaboration/projects/'+projectId+'/results/'+post.submissionId,{signal:AbortSignal.timeout(30000)});
   if(!publicResponse.ok) throw new Error('访客尚不能打开这份作品。');
   const published=await publicResponse.json();
-  if(published.creatorName!==post.author || published.metadata?.canonical_episode_id!==post.episodeId) throw new Error('访客看到的署名或节目不匹配。');
+  if(!matchesReceipt(published,post) || published.creatorName!==post.author || published.metadata?.canonical_episode_id!==post.episodeId) throw new Error('访客看到的作品、署名或节目不匹配。');
   for(const output of published.outputs||[]) {
     const label=submittedLabels[output.key];
     if(!label) continue;

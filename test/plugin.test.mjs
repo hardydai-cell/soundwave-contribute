@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import { publicLink,scopeAction } from '../plugins/soundwave-contribute/mcp/post.mjs';
+import { matchesReceipt,publicLink,scopeAction } from '../plugins/soundwave-contribute/mcp/post.mjs';
 import {goalId,projectId} from '../plugins/soundwave-contribute/mcp/integration.mjs';
 
 test('投稿必须归到正确项目、目标和本人可展示作品',()=>{
@@ -14,6 +14,15 @@ test('投稿必须归到正确项目、目标和本人可展示作品',()=>{
  assert.throws(()=>scopeAction('collab_publish_workspace',{}));
  assert.throws(()=>scopeAction('collab_begin_work',{kind:'project.homepage'}));
  assert.throws(()=>scopeAction('collab_submit_result',{metadata:{record_type:'other'}}));
+});
+test('成员回执和访客详情都要指向本人这次提交的任务和文件',()=>{
+ const post={taskId:'101',submissionId:'202',outputs:['transcript_html']};
+ const submission={id:'202',taskId:'101',goalId};
+ const outputs=[{key:'transcript_html'}];
+ assert.ok(matchesReceipt({projectId,submission,outputs},post));
+ assert.ok(matchesReceipt({projectId,...submission,outputs},post));
+ assert.equal(matchesReceipt({projectId,submission:{...submission,taskId:'999'},outputs},post),false);
+ assert.equal(matchesReceipt({projectId,submission,outputs:[]},post),false);
 });
 test('只提交本任务 output 下的正式作品',()=>{
  const args={taskId:'102',artifactPath:'tasks/102/output/逐字稿.md'};

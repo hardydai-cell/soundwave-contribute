@@ -100,7 +100,7 @@ export class SkillFlow {
   }
   send(message) { this.child.stdin.write(JSON.stringify(message)+'\n'); }
   async start() {
-    await this.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'soundwave-contribute',version:'0.1.3'}});
+    await this.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'soundwave-contribute',version:'0.1.4'}});
     this.send({jsonrpc:'2.0',method:'notifications/initialized'});
   }
   async call(name,args={}) {
