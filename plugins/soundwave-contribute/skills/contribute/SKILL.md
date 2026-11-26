@@ -20,4 +20,4 @@ description: 在 Codex 中向公开的声波档案网站投稿、补逐字稿或
 
 所有制作都以投稿为目的；临时文件只用来制作和恢复。旧工作流的作品发布工具、给创建者发文件、重新部署主页，都不是本项目正式交稿入口。
 
-如果本机有 Python Playwright 和 Chromium，可直接运行插件里的 `tools/verify_site.py --submission <作品号> --search <节目名称或嘉宾>` 完成第 7 步。它以未登录访客身份从列表打开正文，分别检查 1440px 和 390px，成功才输出可交给 `soundwave_confirm_reading` 的观察记录。缺少这套工具时用 Codex 已连接的浏览器做同样的核对。
+第 7 步优先调用 `soundwave_verify_site`，传投稿编号及节目名或嘉宾。它以未登录访客身份从列表打开正文，分别检查 1440px 和 390px，核实成功后自动把看板改成「网站可读」。本机装 Chrome 或 Edge 时可传 `channel`。缺少 Python Playwright 时，用 Codex 已连接的浏览器做同样的核对，再调用 `soundwave_confirm_reading`。分享给读者的是永久项目入口和节目名称，文件的临时签名地址仅在打开时有效。

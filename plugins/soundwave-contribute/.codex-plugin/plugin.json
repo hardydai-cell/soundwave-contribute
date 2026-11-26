@@ -1,6 +1,6 @@
 {
   "name": "soundwave-contribute",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "把一期 AI 播客做成能在声波档案网站上阅读的署名作品。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

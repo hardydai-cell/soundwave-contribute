@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {prepare,describe,action,browserEvidence,status,closeBackend} from './post.mjs';
+import {verifySite} from './verify.mjs';
 
 const widget='ui://soundwave-contribute/dashboard.html';
 const html=await readFile(new URL('../dashboard/index.html',import.meta.url),'utf8');
@@ -13,6 +14,7 @@ const list=[
   ['soundwave_actions','查看本机官方 SkillFlow 投稿工具的参数。',inputs({names:{type:'array',items:str}})],
   ['soundwave_action','在已加入的项目中调用正式投稿工具。重试沿用同一 requestKey。',inputs({id:str,name:str,arguments:obj},['id','name','arguments'])],
   ['soundwave_status','回读本人的投稿进度。',inputs({id:str},['id'])],
+  ['soundwave_verify_site','用未登录的真实浏览器从节目列表打开已交稿的每个入口，验桌面和手机、署名、内容以及云端回执。',inputs({id:str,search:str,channel:{type:'string',enum:['chrome','msedge']}},['id'])],
   ['soundwave_board_progress','给已经打开的看板刷新进度。',inputs({boardId:str},['boardId'])],
   ['soundwave_confirm_reading','实际用浏览器打开桌面和手机的阅读页后，记录页面所见并回查正式任务。',inputs({id:str,author:str,episodeId:str,views:{type:'array',items:inputs({width:{enum:['desktop','mobile'],type:'string'},rows:{type:'integer'},opened:{type:'array',items:inputs({label:str,title:str,url:str},['label','title','url'])}},['width','rows','opened'])}},['id','author','episodeId','views'])]
 ].map(([name,description,inputSchema])=>({name,description,inputSchema,...(name==='soundwave_dashboard'?{_meta:{ui:{resourceUri:widget},'openai/outputTemplate':widget}}:{}),...(name==='soundwave_board_progress'?{_meta:{ui:{visibility:['app'],resourceUri:widget}},annotations:{readOnlyHint:true}}:{})}));
@@ -42,6 +44,7 @@ async function tool(name,a) {
     case 'soundwave_actions':return {tools:await describe(a.names)};
     case 'soundwave_action':return {result:await action(a.id,a.name,a.arguments)};
     case 'soundwave_status':return {post:await status(a.id)};
+    case 'soundwave_verify_site':return verifySite(a.id,a.search,a.channel);
     case 'soundwave_board_progress':{
       if(!boards.has(a.boardId)) throw Error('请重新打开投稿看板。');
       const id=boards.get(a.boardId);
@@ -57,7 +60,7 @@ async function message(m){
   const ok=result=>send({jsonrpc:'2.0',id:m.id,result});
   try {
     switch(m.method) {
-      case 'initialize':return ok({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(m.params.protocolVersion)?m.params.protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{}},serverInfo:{name:'soundwave-contribute',version:'0.1.1'}});
+      case 'initialize':return ok({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(m.params.protocolVersion)?m.params.protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{}},serverInfo:{name:'soundwave-contribute',version:'0.1.2'}});
       case 'ping':return ok({});
       case 'tools/list':return ok({tools:list});
       case 'resources/templates/list':return ok({resourceTemplates:[]});
