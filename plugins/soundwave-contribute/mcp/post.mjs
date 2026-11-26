@@ -10,6 +10,10 @@ export function publicLink(value) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('请贴公开的节目网页链接。');
   return url.href;
 }
+export function assetIdentity(value) {
+  const u=new URL(publicLink(value));
+  return u.origin+u.pathname;
+}
 async function readJSON(file) { return JSON.parse(await readFile(file,'utf8')); }
 async function saveJSON(file,value) {
   const tmp=file+'.'+randomUUID()+'.tmp';
@@ -55,9 +59,9 @@ async function account(sf) {
   if(a.apiBase && a.apiBase.replace(/\/$/,'')!==apiBase) throw new Error('当前账号连到了别的 SkillFlow 服务，请先切回声波档案所在服务。');
   return a;
 }
-export async function prepare(url) {
+export async function prepare(url, connect=backend) {
   const source=publicLink(url);
-  const {sf,rules}=await backend();
+  const {sf,rules}=await connect();
   const a=await account(sf);
   if(a.status!=='authorized'||!a.ownerId) {
     const pendingFile=join(stateDir,'pending-login.json');
@@ -117,11 +121,11 @@ export async function action(id,name,args) {
   const result=await sf.call(name,input);
   if(name==='collab_define_task') {
     const taskId=result.resourceId||result.taskId;
-    if(taskId) await record(id,{taskId:String(taskId),stage:'making'});
+    if(taskId && !post.submissionId) await record(id,{taskId:String(taskId),stage:'making'});
   }
   if(name==='collab_submit_result') {
     const submissionId=result.submissionId||result.resourceId||result.id;
-    if(submissionId) await record(id,{submissionId:String(submissionId),stage:'received',episodeId:args.metadata.canonical_episode_id,outputs:args.outputs.map(o=>o.key)});
+    if(submissionId && !(post.stage==='readable' && post.submissionId===String(submissionId))) await record(id,{submissionId:String(submissionId),stage:'received',episodeId:args.metadata.canonical_episode_id,outputs:args.outputs.map(o=>o.key)});
   }
   return result;
 }
@@ -142,7 +146,18 @@ export async function browserEvidence(id,details) {
   if(task.status!=='completed') throw new Error('平台尚未确认任务完成。');
   const work=await sf.call('collab_get_project',{projectId,view:'result',id:post.submissionId});
   if(work.metadata?.canonical_episode_id!==post.episodeId || (post.outputs||[]).some(key=>!work.outputs?.some(o=>o.key===key))) throw new Error('云端作品详情与投稿回执不一致。');
-  await record(id,{stage:'readable',browserEvidence:details});
+  const publicResponse=await fetch(apiBase+'/collaboration/projects/'+projectId+'/results/'+post.submissionId,{signal:AbortSignal.timeout(30000)});
+  if(!publicResponse.ok) throw new Error('访客尚不能打开这份作品。');
+  const published=await publicResponse.json();
+  if(published.creatorName!==post.author || published.metadata?.canonical_episode_id!==post.episodeId) throw new Error('访客看到的署名或节目不匹配。');
+  for(const output of published.outputs||[]) {
+    const label=submittedLabels[output.key];
+    if(!label) continue;
+    const urls=output.resources.filter(r=>r.role==='entry').map(r=>assetIdentity(r.url));
+    if(!details.views.every(v=>v.opened.some(o=>o.label===label && urls.includes(assetIdentity(o.url))))) throw new Error('实际打开的阅读页与公开作品的文件不一致。');
+  }
+  const views=details.views.map(v=>({width:v.width,rows:v.rows,opened:v.opened.map(o=>({label:o.label,title:o.title,url:assetIdentity(o.url)}))}));
+  await record(id,{stage:'readable',browserEvidence:{author:post.author,episodeId:post.episodeId,views}});
   return readPost(id);
 }
 export async function status(id) {

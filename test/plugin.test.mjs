@@ -30,11 +30,12 @@ test('Codex 市场、插件清单、工具、看板及回退网页',async()=>{
  async function rpc(id,method,params={}){child.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');return JSON.parse((await lines.next()).value).result;}
  try{
   assert.equal((await rpc(1,'initialize',{protocolVersion:'2025-06-18'})).serverInfo.name,plugin.name);
-  const ls=await rpc(2,'tools/list');assert.equal(ls.tools.length,6);
+  const ls=await rpc(2,'tools/list');assert.equal(ls.tools.length,7);
   const widget=(await rpc(3,'resources/list')).resources[0];assert.match((await rpc(4,'resources/read',{uri:widget.uri})).contents[0].text,/开始投稿/);
   const board=(await rpc(5,'tools/call',{name:'soundwave_dashboard',arguments:{}})).structuredContent;
   const resp=await fetch(board.dashboardUrl);assert.match(await resp.text(),/授权并加入项目/);
   assert.equal(await (await fetch(board.dashboardUrl+'status')).json(),null);
+  assert.equal((await rpc(6,'tools/call',{name:'soundwave_board_progress',arguments:{boardId:board.boardId}})).structuredContent.post,null);
   assert.equal((await fetch(board.dashboardUrl.replace(/board\/[^/]+/,'board/wrong'))).status,404);
  }finally{const exit=once(child,'exit');child.stdin.end();await exit;}
 });

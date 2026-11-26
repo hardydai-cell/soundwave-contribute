@@ -18,7 +18,17 @@ async function runCli(args) {
   const managed = process.env.SOUNDWAVE_CLI_LAUNCHER || join(homedir(), '.skillflow-collab', 'installation', 'bin', 'launch.mjs');
   let command, prefix;
   try { await access(managed); command = process.execPath; prefix = [managed]; }
-  catch { command = 'skillflow'; prefix = []; }
+  catch {
+    command = 'skillflow'; prefix = [];
+    if(process.platform==='win32') {
+      try {
+        const {stdout}=await exec('where.exe',['skillflow.cmd'],{windowsHide:true});
+        const launcher=join(dirname(stdout.trim().split(/\r?\n/)[0]),'launch.mjs');
+        await access(launcher);
+        command=process.execPath;prefix=[launcher];
+      } catch {}
+    }
+  }
   try {
     const { stdout } = await exec(command, [...prefix, ...args], { timeout: 120000, maxBuffer: 4_194_304, windowsHide: true });
     const result = JSON.parse(stdout);
@@ -90,7 +100,7 @@ export class SkillFlow {
   }
   send(message) { this.child.stdin.write(JSON.stringify(message)+'\n'); }
   async start() {
-    await this.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'soundwave-contribute',version:'0.1.0'}});
+    await this.request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'soundwave-contribute',version:'0.1.1'}});
     this.send({jsonrpc:'2.0',method:'notifications/initialized'});
   }
   async call(name,args={}) {
