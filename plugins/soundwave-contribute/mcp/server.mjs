@@ -60,7 +60,7 @@ async function message(m){
   const ok=result=>send({jsonrpc:'2.0',id:m.id,result});
   try {
     switch(m.method) {
-      case 'initialize':return ok({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(m.params.protocolVersion)?m.params.protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{}},serverInfo:{name:'soundwave-contribute',version:'0.1.2'}});
+      case 'initialize':return ok({protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(m.params.protocolVersion)?m.params.protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{}},serverInfo:{name:'soundwave-contribute',version:'0.1.3'}});
       case 'ping':return ok({});
       case 'tools/list':return ok({tools:list});
       case 'resources/templates/list':return ok({resourceTemplates:[]});

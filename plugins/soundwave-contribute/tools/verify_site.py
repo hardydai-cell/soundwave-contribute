@@ -23,6 +23,27 @@ def archive_frame(page):
     raise RuntimeError("公开活动主页在 90 秒内未加载出节目目录。")
 
 
+def reading_status(reader):
+    broken = 0
+    displayed = 0
+    for picture in reader.locator("img").all():
+        # A closed zoom dialog has an empty image slot until the reader clicks a figure.
+        if not picture.evaluate("img => img.getClientRects().length > 0 && getComputedStyle(img).visibility === 'visible'"):
+            continue
+        displayed += 1
+        picture.evaluate("img => img.scrollIntoView({block:'center'})")
+        loaded = picture.evaluate("""async img => {
+            try { await img.decode(); } catch { return false; }
+            return img.complete && img.naturalWidth > 0;
+        }""")
+        if not loaded:
+            broken += 1
+    reading = reader.evaluate("""() => ({title:document.title,
+        characters:document.body.innerText.trim().length,
+        overflow:document.documentElement.scrollWidth > innerWidth+2})""")
+    return {**reading, "displayedImages": displayed, "brokenImages": broken}
+
+
 def checked_view(browser, width, height, work, labels, search_terms):
     context = browser.new_context(viewport={"width": width, "height": height})
     try:
@@ -70,10 +91,7 @@ def checked_view(browser, width, height, work, labels, search_terms):
             reader.wait_for_load_state("domcontentloaded")
             reader.locator("body").wait_for()
             reader.wait_for_function("document.body.innerText.trim().length > 240")
-            reader.evaluate("Promise.all([...document.images].map(i => i.decode().catch(() => null)))")
-            reading = reader.evaluate("""() => ({title:document.title, characters:document.body.innerText.trim().length,
-                overflow:document.documentElement.scrollWidth > innerWidth+2,
-                brokenImages:[...document.images].filter(i=>!i.complete||!i.naturalWidth).length})""")
+            reading = reading_status(reader)
             if not reading["title"] or reading["overflow"] or reading["brokenImages"]:
                 raise RuntimeError(f"{width}px 的「{label}」阅读页未通过检查：{reading}")
             # Storage signs public downloads for a short time. The proof only needs the asset path.

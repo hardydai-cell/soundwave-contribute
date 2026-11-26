@@ -33,4 +33,6 @@ node setup.mjs --install
 
 插件没有第三方 npm 依赖。运行 `node --test` 检查首次授权、加入失败、项目范围、交稿参数和插件对话协议。接口与看板在 `plugins/soundwave-contribute` 下。现行制作规则由 SkillFlow 项目下发。
 
-有 Python Playwright 和 Chromium 时，可在插件目录执行 `python tools/verify_site.py --submission <作品号> --search <节目名称或嘉宾>`。它用未登录的浏览器从公开目录点开正文，检查署名、手机和桌面阅读效果；不需要投稿人的密码。版本 0.1.2，2026 年 11 月 26 日。
+装有 Python Playwright 和 Chromium 的开发者还可以运行 `python test/test_reader.py`。这项检查会打开和关闭图片放大窗口，验证插件能区分正文坏图和还没打开的空窗口。
+
+有 Python Playwright 和 Chromium 时，可在插件目录执行 `python tools/verify_site.py --submission <作品号> --search <节目名称或嘉宾>`。它用未登录的浏览器从公开目录点开正文，检查署名、手机和桌面阅读效果；不需要投稿人的密码。版本 0.1.3，2026 年 11 月 26 日。
