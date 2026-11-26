@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "soundwave-post": {
+      "command": "node",
+      "args": [
+        "./mcp/server.mjs"
+      ],
+      "cwd": ".",
+      "startup_timeout_sec": 40,
+      "tool_timeout_sec": 900
+    }
+  }
+}

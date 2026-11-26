@@ -1,0 +1,20 @@
+{
+  "name": "soundwave",
+  "interface": {
+    "displayName": "声波档案"
+  },
+  "plugins": [
+    {
+      "name": "soundwave-contribute",
+      "source": {
+        "source": "local",
+        "path": "./plugins/soundwave-contribute"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

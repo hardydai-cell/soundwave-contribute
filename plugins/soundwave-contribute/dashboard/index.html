@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>声波档案投稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#192e2a;font:16px/1.55 "Microsoft YaHei",system-ui,sans-serif}main{max-width:900px;margin:auto;padding:clamp(20px,5vw,54px)}header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:2px solid #163e35;padding-bottom:12px}h1{font:700 clamp(25px,5vw,42px)/1.25 Georgia,serif;margin:0}a{color:#096654}h2{font-size:20px;margin:0 0 12px}section{margin:24px 0}form{display:flex;gap:8px;flex-wrap:wrap}input,button{font:inherit;border-radius:8px;padding:10px 14px}input{flex:1;min-width:165px;border:1px solid #a7b1a8;background:#fff}button{border:0;color:#fff;background:#164e40;cursor:pointer}ol{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;list-style:none;padding:0}li{padding:14px;border:1px solid #cbd3ca;border-radius:8px;color:#55605c;background:#fafaf5}li.done{border-top:4px solid #25745e;color:#12503e}li.active{background:#e2f1e8;border:2px solid #25745e;color:#134337}p{margin:10px 0}#details{overflow-wrap:anywhere}small{color:#4a6056}a:focus,button:focus,input:focus{outline:3px solid #fbab40}button:disabled{opacity:.65}@media(max-width:620px){ol{grid-template-columns:1fr 1fr}header{align-items:center}}
+</style></head><body><main>
+<header><h1>声波档案投稿</h1><a href="https://collab.skillflow.run/projects/117872416168846336?tab=home" target="_blank" rel="noreferrer">看档案 ↗</a></header>
+<section><h2><label for="episode">你想整理哪期节目？</label></h2><form id="form"><input id="episode" required type="url" placeholder="粘贴节目链接" autocomplete="url"><button type="submit">开始投稿</button></form><small>用你自己的 SkillFlow 账号投稿，读者可以在网站上看到你的署名。</small><p id="message" role="status"></p></section>
+<section><h2>投稿进度</h2><ol id="steps"></ol><p id="details"></p></section>
+<script>
+const q=id=>document.getElementById(id), labels=['授权并加入项目','查重和做稿','平台已收稿','网站可读'];
+const order={joined:1,making:1,received:2,readable:3};
+let sequence=0,initialized=false;
+const pending=new Map();
+function rpc(method,params){return new Promise((resolve,reject)=>{const id=++sequence;const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Codex 尚未响应'));},5000);pending.set(id,{resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}});parent.postMessage({jsonrpc:'2.0',id,method,params},'*')})}
+function draw(p){const at=p?order[p.stage]:0;q('steps').replaceChildren(...labels.map((s,i)=>{const el=document.createElement('li');el.textContent=s;el.className=i===at?'active':i<at?'done':'';return el}));q('details').textContent=p?[p.author&&'投稿人 '+p.author,p.taskId&&'任务 '+p.taskId,p.submissionId&&'作品 '+p.submissionId,p.stage==='received'&&'正在核对公开阅读页'].filter(Boolean).join(' · '):'等待节目链接';if(p?.source)q('episode').value=p.source}
+window.addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.jsonrpc!=='2.0')return;const msg=e.data;if(msg.id&&pending.has(msg.id)){const cb=pending.get(msg.id);pending.delete(msg.id);msg.error?cb.reject(Error(msg.error.message)):cb.resolve(msg.result)}if(msg.method==='ui/notifications/tool-result')draw(msg.params?.structuredContent?.post)});
+draw(null);
+if(parent!==window){rpc('ui/initialize',{appInfo:{name:'声波档案投稿',version:'0.1.0'},appCapabilities:{},protocolVersion:'2026-01-26'}).then(()=>{initialized=true;parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*')}).catch(()=>{})}
+if(location.pathname.startsWith('/board/')){const refresh=()=>fetch(location.pathname+'status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(p=>{if(p)draw(p)}).catch(()=>{});refresh();setInterval(refresh,7000)}
+q('form').addEventListener('submit',async e=>{e.preventDefault();const url=new URL(q('episode').value);if(!['http:','https:'].includes(url.protocol)){q('message').textContent='请贴公开节目网页的链接。';return}const text='请用声波档案投稿插件把这期节目投稿到网站：'+url.href;try{if(!initialized)throw Error();const r=await rpc('ui/message',{role:'user',content:[{type:'text',text}]});if(r?.isError)throw Error();q('message').textContent='已把链接交给 Codex。'}catch{try{await navigator.clipboard.writeText(text);q('message').textContent='投稿指令已复制，请粘贴到 Codex 对话里发送。'}catch{q('message').textContent=text}}});
+</script></main></body></html>
